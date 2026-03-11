@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz — CloudQuiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--navy); color: white; min-height: 100vh; display: flex; flex-direction: column; }
+
+    .quiz-navbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; background: var(--navy-2);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .quiz-body { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 32px 20px; }
+    .quiz-card {
+      width: 100%; max-width: 680px;
+      background: var(--navy-2); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+
+    .quiz-top {
+      padding: 24px; background: linear-gradient(135deg, #1e3a5f, #1e4d7b);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* Timer Ring */
+    .timer-wrap { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+    .timer-wrap svg { transform: rotate(-90deg); }
+    .timer-bg  { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 5; }
+    .timer-arc { fill: none; stroke: var(--cyan); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+    .timer-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-size: 22px; font-weight: 800; }
+
+    .q-meta { flex: 1; padding: 0 20px; }
+    .q-badge { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .q-text  { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; line-height: 1.4; }
+
+    .options-section { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+    .option-btn { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: white; }
+    .option-btn:hover:not(:disabled) { border-color: var(--blue); background: rgba(59,130,246,0.12); }
+    .option-btn.selected { border-color: var(--blue); background: rgba(59,130,246,0.18); }
+    .option-btn.correct  { border-color: var(--green); background: rgba(16,185,129,0.15); color: #6ee7b7; }
+    .option-btn.wrong    { border-color: var(--red);   background: rgba(239,68,68,0.12);  color: #fca5a5; }
+    .option-label        { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+    .option-btn.selected .option-label { background: var(--blue); color: white; }
+    .option-btn.correct .option-label  { background: var(--green); color: white; }
+    .option-btn.wrong .option-label    { background: var(--red); color: white; }
+
+    .quiz-footer { padding: 16px 24px; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: space-between; }
+
+    .progress-section { padding: 0 24px 0; }
+    .q-progress { display: flex; justify-content: space-between; font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 8px; margin-top: 20px; }
+
+    /* Result overlay */
+    .answer-result {
+      display: none; position: absolute; inset: 0;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; z-index: 10;
+      border-radius: var(--radius-lg);
+    }
+    .answer-result.show { display: flex; }
+    .result-bubble {
+      text-align: center; padding: 40px;
+      animation: scaleIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .result-icon { font-size: 72px; margin-bottom: 16px; }
+    .result-title { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+    .result-pts   { font-size: 18px; color: rgba(255,255,255,0.7); }
+
+    /* Waiting */
+    .waiting-state { padding: 60px 24px; text-align: center; }
+    .waiting-anim { width: 60px; height: 60px; border: 4px solid rgba(59,130,246,0.2); border-top-color: var(--blue); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Ended state */
+    .ended-state { padding: 60px 24px; text-align: center; display: none; }
+    .ended-state h2 { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 800; margin-bottom: 12px; }
+
+    .score-chip { display: inline-flex; align-items: center; gap: 8px; background: rgba(59,130,246,0.2); border: 1px solid rgba(59,130,246,0.3); border-radius: 99px; padding: 10px 20px; font-size: 16px; font-weight: 700; margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+
+<div class="quiz-navbar">
+  <div style="font-family:'Outfit',sans-serif;font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px">
+    <span style="width:28px;height:28px;background:var(--blue);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:14px">⚡</span>
+    CloudQuiz
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="live-dot" id="live-indicator">Live</span>
+    <span style="font-size:14px;color:rgba(255,255,255,0.55)" id="quiz-title-nav">Loading...</span>
+  </div>
+  <div>
+    <span class="badge badge-blue" id="student-name-badge">...</span>
+    <span class="badge badge-green" id="score-badge" style="margin-left:6px">0 pts</span>
+  </div>
+</div>
+
+<div class="quiz-body">
+  <div style="position:relative;width:100%;max-width:680px">
+
+    <!-- Waiting State -->
+    <div class="quiz-card" id="state-waiting">
+      <div class="waiting-state">
+        <div class="waiting-anim"></div>
+        <h3 style="font-family:'Outfit',sans-serif;font-size:20px;font-weight:700;margin-bottom:8px">Waiting for question...</h3>
+        <p style="color:rgba(255,255,255,0.5)">The teacher will push the next question shortly.</p>
+      </div>
+    </div>
+
+    <!-- Question State -->
+    <div class="quiz-card anim-scale" id="state-question" style="display:none">
+      <div class="quiz-top">
+        <div class="q-meta">
+          <div class="q-badge" id="q-number">Question 1</div>
+          <div class="q-text" id="q-text">Loading...</div>
+        </div>
+        <div class="timer-wrap">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle class="timer-bg" cx="40" cy="40" r="35"/>
+            <circle class="timer-arc" id="timer-arc" cx="40" cy="40" r="35" stroke-dasharray="219.9" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-num" id="timer-num">30</div>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <div class="q-progress">
+          <span id="q-progress-label">Question 1 of 5</span>
+          <span id="q-score-label">Score: 0</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="q-progress-bar" style="width:20%"></div></div>
+      </div>
+
+      <div class="options-section" id="options-section"></div>
+
+      <div class="quiz-footer">
+        <div style="font-size:13px;color:rgba(255,255,255,0.4)" id="answer-status">Select an answer</div>
+        <div style="font-size:13px;font-weight:600" id="points-info">+10 pts for correct</div>
+      </div>
+    </div>
+
+    <!-- Answer Result Overlay -->
+    <div class="answer-result" id="answer-result">
+      <div class="result-bubble">
+        <div class="result-icon" id="result-icon">✅</div>
+        <div class="result-title" id="result-title">Correct!</div>
+        <div class="result-pts" id="result-pts">+10 points</div>
+      </div>
+    </div>
+
+    <!-- Ended State -->
+    <div class="quiz-card" id="state-ended" style="display:none">
+      <div class="ended-state" style="display:block">
+        <div style="font-size:64px;margin-bottom:16px">🏁</div>
+        <h2>Quiz Completed!</h2>
+        <p style="color:rgba(255,255,255,0.55);margin-bottom:24px">Great job! Your results have been saved to the cloud.</p>
+        <div class="score-chip" id="final-score-chip">🏆 Final Score: 0 pts</div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a id="btn-summary"     href="#" class="btn btn-primary">View Summary</a>
+          <a id="btn-leaderboard" href="#" class="btn btn-outline">🏆 Leaderboard</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+let student = null;
+let quizCode = '';
+let quizData = null;
+let currentQ = null;
+let answered = false;
+let score = 0;
+let timer = null;
+let totalQuestions = 0;
+let answeredQuestions = 0;
+
+const CIRCUMFERENCE = 2 * Math.PI * 35; // ~219.9
+
+window.addEventListener('load', async () => {
+  student = Utils.load('student');
+  quizCode = Utils.getQuizCode() || student?.quizCode;
+
+  if (!student || !quizCode) { window.location.href = 'join-quiz.html'; return; }
+
+  document.getElementById('student-name-badge').textContent = student.name;
+
+  // Load quiz data
+  const snap = await db.ref('quizzes/' + quizCode).once('value');
+  quizData = snap.val();
+  if (!quizData) { Utils.toast('Quiz not found', 'error'); return; }
+
+  totalQuestions = quizData.questions?.length || 0;
+  document.getElementById('quiz-title-nav').textContent = quizData.title;
+
+  // Check if already ended
+  if (quizData.status === 'ended') { showEnded(); return; }
+
+  // Load saved score
+  const savedSnap = await db.ref('quizzes/' + quizCode + '/students/' + student.id + '/score').once('value');
+  score = savedSnap.val() || 0;
+  updateScoreBadge();
+
+  // Listen for question changes
+  db.ref('quizzes/' + quizCode + '/currentQ').on('value', snap => {
+    const qIdx = snap.val();
+    if (qIdx === null || qIdx < 0) return;
+    const q = quizData.questions[qIdx];
+    if (!q) return;
+    answeredQuestions = qIdx;
+    showQuestion(q, qIdx, quizData.timePerQ || 30);
+  });
+
+  // Listen for status changes
+  db.ref('quizzes/' + quizCode + '/status').on('value', snap => {
+    if (snap.val() === 'ended') showEnded();
+  });
+});
+
+function showQuestion(q, idx, time) {
+  answered = false;
+  currentQ = { ...q, idx };
+
+  // Show question card
+  document.getElementById('state-waiting').style.display = 'none';
+  document.getElementById('state-question').style.display = 'block';
+  document.getElementById('state-ended').style.display = 'none';
+  document.getElementById('answer-result').classList.remove('show');
+
+  document.getElementById('q-number').textContent = 'Question ' + (idx + 1);
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-progress-label').textContent = 'Question ' + (idx + 1) + ' of ' + totalQuestions;
+  document.getElementById('q-score-label').textContent = 'Score: ' + score;
+  document.getElementById('q-progress-bar').style.width = ((idx + 1) / totalQuestions * 100) + '%';
+  document.getElementById('answer-status').textContent = 'Select an answer';
+  document.getElementById('points-info').textContent = '+' + (quizData.pointsPerQ || 10) + ' pts for correct';
+
+  // Render options
+  const opts = document.getElementById('options-section');
+  opts.innerHTML = Object.entries(q.options).map(([k, v]) => `
+    <button class="option-btn" id="opt-${k}" onclick="selectAnswer('${k}')">
+      <span class="option-label">${k}</span>
+      <span>${v}</span>
+    </button>`).join('');
+
+  // Start timer
+  startTimer(time, q);
+}
+
+function startTimer(seconds, q) {
+  clearInterval(timer);
+  let remaining = seconds;
+  const arc = document.getElementById('timer-arc');
+  const num = document.getElementById('timer-num');
+
+  const update = () => {
+    const frac = remaining / seconds;
+    const offset = CIRCUMFERENCE * (1 - frac);
+    arc.style.strokeDashoffset = offset;
+    num.textContent = remaining;
+
+    // Color changes
+    if (frac > 0.5)       arc.style.stroke = 'var(--cyan)';
+    else if (frac > 0.25) arc.style.stroke = 'var(--yellow)';
+    else                  arc.style.stroke = 'var(--red)';
+  };
+
+  update();
+  timer = setInterval(() => {
+    remaining--;
+    update();
+    if (remaining <= 0) {
+      clearInterval(timer);
+      if (!answered) {
+        // Time's up — show correct answer
+        revealAnswer(null, q);
+      }
+    }
+  }, 1000);
+}
+
+function selectAnswer(choice) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+
+  const q = currentQ;
+  const isCorrect = choice === q.correct;
+  const pts = isCorrect ? (quizData.pointsPerQ || 10) : 0;
+
+  // Save answer to Firebase
+  const startTime = quizData.qStartTime || Date.now();
+  const timeTaken = Math.round((Date.now() - startTime) / 1000);
+
+  db.ref('quizzes/' + quizCode + '/students/' + student.id + '/answers/' + q.idx).set({
+    choice, correct: isCorrect, timeTaken, points: pts
+  });
+
+  if (isCorrect) {
+    score += pts;
+    db.ref('quizzes/' + quizCode + '/students/' + student.id + '/score').set(score);
+  }
+
+  updateScoreBadge();
+  revealAnswer(choice, q);
+}
+
+function revealAnswer(chosen, q) {
+  // Style all options
+  Object.keys(q.options).forEach(k => {
+    const btn = document.getElementById('opt-' + k);
+    if (!btn) return;
+    btn.disabled = true;
+    if (k === q.correct) btn.classList.add('correct');
+    else if (k === chosen && k !== q.correct) btn.classList.add('wrong');
+  });
+
+  const isCorrect = chosen === q.correct;
+  const noAnswer = chosen === null;
+
+  // Show result overlay
+  const overlay = document.getElementById('answer-result');
+  document.getElementById('result-icon').textContent  = noAnswer ? '⏱️' : isCorrect ? '✅' : '❌';
+  document.getElementById('result-title').textContent = noAnswer ? "Time's Up!" : isCorrect ? 'Correct!' : 'Wrong!';
+  document.getElementById('result-pts').textContent   = isCorrect ? '+' + (quizData.pointsPerQ || 10) + ' points' : 'The answer was ' + q.correct;
+
+  overlay.classList.add('show');
+  setTimeout(() => overlay.classList.remove('show'), 2000);
+
+  document.getElementById('answer-status').textContent = noAnswer ? "Time's up!" : isCorrect ? '✅ Correct!' : '❌ Wrong — Answer: ' + q.correct;
+}
+
+function updateScoreBadge() {
+  document.getElementById('score-badge').textContent = score + ' pts';
+  document.getElementById('q-score-label').textContent = 'Score: ' + score;
+}
+
+function showEnded() {
+  clearInterval(timer);
+  document.getElementById('state-waiting').style.display = 'none';
+  document.getElementById('state-question').style.display = 'none';
+  document.getElementById('state-ended').style.display = 'block';
+  document.getElementById('final-score-chip').textContent = '🏆 Final Score: ' + score + ' pts';
+  document.getElementById('btn-summary').href = 'summary.html?code=' + quizCode;
+  document.getElementById('btn-leaderboard').href = 'leaderboard.html?code=' + quizCode;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Dashboard — CloudQuiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--gray-1); }
+    .dash-layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 60px); }
+    .sidebar { background: white; border-right: 1px solid var(--gray-3); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); padding: 12px 12px 4px; }
+    .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--text-2); transition: all 0.15s; }
+    .sidebar-item:hover { background: var(--gray-2); }
+    .sidebar-item.active { background: rgba(59,130,246,0.1); color: var(--blue); font-weight: 600; }
+    .sidebar-item .icon { font-size: 16px; width: 24px; text-align: center; }
+    .main-area { padding: 32px; overflow-y: auto; }
+    .page-tab { display: none; }
+    .page-tab.active { display: block; }
+
+    /* Question builder */
+    .q-builder { background: white; border: 1px solid var(--gray-3); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 16px; }
+    .q-header  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .q-num     { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 15px; background: var(--blue); color: white; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .option-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .option-input-wrap { display: flex; align-items: center; gap: 8px; }
+    .opt-label-tag { width: 28px; height: 28px; border-radius: 6px; background: var(--gray-2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .correct-select { background: white; border: 1.5px solid var(--gray-3); border-radius: 8px; padding: 8px 12px; font-size: 14px; font-family: 'DM Sans', sans-serif; }
+
+    /* Quiz list */
+    .quiz-card { background: white; border: 1px solid var(--gray-3); border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 12px; display: flex; align-items: center; gap: 16px; transition: box-shadow 0.2s; }
+    .quiz-card:hover { box-shadow: var(--shadow); }
+    .quiz-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(59,130,246,0.1); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .quiz-info { flex: 1; }
+    .quiz-title { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .quiz-meta  { font-size: 13px; color: var(--text-3); display: flex; gap: 12px; }
+    .quiz-actions { display: flex; gap: 8px; }
+
+    /* Share box */
+    .share-box { background: linear-gradient(135deg, #1e3a5f, #1e4d7b); border-radius: var(--radius-lg); padding: 28px; color: white; margin-bottom: 24px; }
+    .quiz-code { font-family: 'Outfit', sans-serif; font-size: 48px; font-weight: 900; letter-spacing: 8px; color: #93c5fd; }
+
+    /* Control panel */
+    .control-panel { background: white; border: 1px solid var(--gray-3); border-radius: var(--radius-lg); padding: 24px; }
+    .control-q-preview { background: var(--gray-1); border-radius: var(--radius); padding: 20px; margin: 16px 0; }
+    .student-list-wrap { background: white; border: 1px solid var(--gray-3); border-radius: var(--radius-lg); padding: 20px; max-height: 300px; overflow-y: auto; }
+    .student-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gray-3); }
+    .student-row:last-child { border-bottom: none; }
+    .student-avatar { width: 36px; height: 36px; border-radius: 9px; background: linear-gradient(135deg, var(--blue), var(--cyan)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: white; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+      .dash-layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .main-area { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="nav-brand">
+    <div style="width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white">⚡</div>
+    CloudQuiz
+  </a>
+  <div class="nav-links">
+    <span id="nav-teacher-name" style="font-size:14px;color:var(--text-3)"></span>
+    <button onclick="logout()" class="btn btn-sm btn-secondary">Logout</button>
+  </div>
+</nav>
+
+<div class="dash-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-label">Dashboard</div>
+    <div class="sidebar-item active" onclick="showTab('create')" id="tab-create">
+      <span class="icon">➕</span> Create Quiz
+    </div>
+    <div class="sidebar-item" onclick="showTab('myquizzes')" id="tab-myquizzes">
+      <span class="icon">📋</span> My Quizzes
+    </div>
+    <div class="sidebar-label">Active Session</div>
+    <div class="sidebar-item" onclick="showTab('control')" id="tab-control">
+      <span class="icon">🎮</span> Control Panel
+    </div>
+    <div class="sidebar-item" onclick="window.open('results.html?code='+currentCode,'_blank')" id="tab-results">
+      <span class="icon">📊</span> Live Results
+    </div>
+    <div class="sidebar-item" onclick="window.open('leaderboard.html?code='+currentCode,'_blank')">
+      <span class="icon">🏆</span> Leaderboard
+    </div>
+    <div class="sidebar-label">Info</div>
+    <div class="sidebar-item" onclick="window.location.href='about.html'">
+      <span class="icon">ℹ️</span> About
+    </div>
+    <div class="sidebar-item" onclick="window.location.href='help.html'">
+      <span class="icon">❓</span> Help
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-area">
+
+    <!-- ===== CREATE QUIZ TAB ===== -->
+    <div class="page-tab active" id="tab-create-content">
+      <div class="flex-between mb-24">
+        <div>
+          <h2 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:800">Create New Quiz</h2>
+          <p class="text-muted mt-8">Add questions and share with your students</p>
+        </div>
+        <button class="btn btn-primary" onclick="publishQuiz()">🚀 Publish Quiz</button>
+      </div>
+
+      <!-- Quiz Settings -->
+      <div class="q-builder mb-24">
+        <div class="q-header">
+          <h3 style="font-family:'Outfit',sans-serif;font-weight:700;font-size:16px">Quiz Settings</h3>
+        </div>
+        <div class="grid-2 gap-16" style="gap:16px">
+          <div class="form-group">
+            <label class="form-label">Quiz Title</label>
+            <input type="text" class="form-input" id="quizTitle" placeholder="e.g. Cloud Computing - Unit 2">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quiz Type</label>
+            <select class="form-input form-select" id="quizType">
+              <option value="mock">Mock Quiz (Leaderboard visible, practice)</option>
+              <option value="test">Quiz Test (Final exam, no leaderboard)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Time per Question (seconds)</label>
+            <input type="number" class="form-input" id="timePerQ" value="30" min="10" max="120">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Points per Correct Answer</label>
+            <input type="number" class="form-input" id="pointsPerQ" value="10" min="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Questions -->
+      <div id="questions-container"></div>
+
+      <button class="btn btn-secondary w-full" onclick="addQuestion()" style="border:2px dashed var(--gray-3);background:transparent">
+        ➕ Add Question
+      </button>
+
+      <button class="btn btn-primary w-full mt-24" onclick="publishQuiz()" style="font-size:16px;padding:16px">
+        🚀 Publish Quiz & Get Share Link
+      </button>
+    </div>
+
+    <!-- ===== MY QUIZZES TAB ===== -->
+    <div class="page-tab" id="tab-myquizzes-content">
+      <div class="flex-between mb-24">
+        <h2 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:800">My Quizzes</h2>
+        <button class="btn btn-primary btn-sm" onclick="showTab('create')">+ Create New</button>
+      </div>
+      <div id="my-quizzes-list">
+        <div class="text-center text-muted" style="padding:48px">No quizzes yet. Create one!</div>
+      </div>
+    </div>
+
+    <!-- ===== CONTROL PANEL TAB ===== -->
+    <div class="page-tab" id="tab-control-content">
+      <h2 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;margin-bottom:8px">Control Panel</h2>
+      <p class="text-muted mb-24">Manage your active quiz session</p>
+
+      <div id="no-active-quiz" style="text-align:center;padding:60px 20px;background:white;border-radius:var(--radius-lg);border:1px solid var(--gray-3)">
+        <div style="font-size:48px;margin-bottom:16px">🎮</div>
+        <h3 style="font-family:'Outfit',sans-serif;font-weight:700;margin-bottom:8px">No Active Quiz</h3>
+        <p class="text-muted">Publish a quiz first to see the control panel.</p>
+        <button class="btn btn-primary mt-16" onclick="showTab('create')">Create a Quiz</button>
+      </div>
+
+      <div id="active-quiz-panel" style="display:none">
+        <!-- Share Box -->
+        <div class="share-box mb-24">
+          <div class="flex-between mb-16">
+            <div>
+              <div style="font-size:13px;opacity:0.6;margin-bottom:4px;font-weight:600;letter-spacing:1px;text-transform:uppercase">Quiz Code</div>
+              <div class="quiz-code" id="display-code">------</div>
+            </div>
+            <div style="text-align:right">
+              <span class="live-dot">LIVE</span>
+              <div style="font-size:13px;opacity:0.6;margin-top:8px" id="student-count-badge">0 students joined</div>
+            </div>
+          </div>
+          <div class="copy-box">
+            <input type="text" class="form-input" id="share-url" readonly style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:white;font-size:13px">
+            <button class="btn btn-sm" onclick="copyLink()" style="background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(255,255,255,0.3)">Copy</button>
+          </div>
+        </div>
+
+        <!-- Quiz Controls -->
+        <div class="control-panel mb-24">
+          <div class="flex-between mb-16">
+            <h3 style="font-family:'Outfit',sans-serif;font-weight:700">Quiz Control</h3>
+            <div class="flex gap-8">
+              <span class="badge badge-blue" id="q-progress-badge">Q 0 / 0</span>
+              <span class="badge badge-green" id="quiz-type-badge">Mock</span>
+            </div>
+          </div>
+
+          <div class="control-q-preview" id="current-q-preview">
+            <div class="text-muted text-center">Click "Start Quiz" to begin</div>
+          </div>
+
+          <div class="flex gap-8 mt-16">
+            <button class="btn btn-success" id="btn-start" onclick="startQuiz()">▶ Start Quiz</button>
+            <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()" disabled>Next Question →</button>
+            <button class="btn btn-danger"  id="btn-end"  onclick="endQuiz()">⏹ End Quiz</button>
+          </div>
+        </div>
+
+        <!-- Students -->
+        <div class="flex-between mb-16">
+          <h3 style="font-family:'Outfit',sans-serif;font-weight:700">Joined Students</h3>
+          <span class="badge badge-blue" id="total-students-badge">0 students</span>
+        </div>
+        <div class="student-list-wrap">
+          <div id="student-list"><div class="text-muted text-center" style="padding:20px">Waiting for students...</div></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+// ===== STATE =====
+let teacher = null;
+let questions = [];
+let currentCode = '';
+let currentQIndex = 0;
+let qTimer = null;
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  teacher = Utils.load('teacher');
+  if (!teacher) { window.location.href = 'host-login.html'; return; }
+  document.getElementById('nav-teacher-name').textContent = '👋 ' + teacher.name;
+
+  // Add first question
+  addQuestion();
+
+  // Load my quizzes
+  loadMyQuizzes();
+
+  // Restore active quiz if any
+  const active = Utils.load('activeQuiz');
+  if (active) {
+    currentCode = active.code;
+    activateControlPanel(active);
+  }
+});
+
+// ===== TABS =====
+function showTab(name) {
+  document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + name + '-content').classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'myquizzes') loadMyQuizzes();
+}
+
+// ===== ADD QUESTION =====
+let qCount = 0;
+function addQuestion() {
+  qCount++;
+  const idx = qCount;
+  const html = `
+    <div class="q-builder" id="q-block-${idx}">
+      <div class="q-header">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="q-num">${idx}</div>
+          <span style="font-weight:600;font-size:15px">Question ${idx}</span>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="removeQuestion(${idx})">Remove</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Question Text</label>
+        <input type="text" class="form-input" id="q-text-${idx}" placeholder="Enter your question here...">
+      </div>
+      <div class="option-inputs" style="margin-top:12px">
+        <div class="option-input-wrap"><div class="opt-label-tag">A</div><input type="text" class="form-input" id="q-opt-a-${idx}" placeholder="Option A"></div>
+        <div class="option-input-wrap"><div class="opt-label-tag">B</div><input type="text" class="form-input" id="q-opt-b-${idx}" placeholder="Option B"></div>
+        <div class="option-input-wrap"><div class="opt-label-tag">C</div><input type="text" class="form-input" id="q-opt-c-${idx}" placeholder="Option C"></div>
+        <div class="option-input-wrap"><div class="opt-label-tag">D</div><input type="text" class="form-input" id="q-opt-d-${idx}" placeholder="Option D"></div>
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label class="form-label">Correct Answer</label>
+        <select class="form-input form-select" id="q-correct-${idx}">
+          <option value="A">A</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
+          <option value="D">D</option>
+        </select>
+      </div>
+    </div>`;
+  document.getElementById('questions-container').insertAdjacentHTML('beforeend', html);
+}
+
+function removeQuestion(idx) {
+  const el = document.getElementById('q-block-' + idx);
+  if (el) el.remove();
+}
+
+// ===== BUILD QUESTIONS ARRAY =====
+function buildQuestions() {
+  questions = [];
+  for (let i = 1; i <= qCount; i++) {
+    const el = document.getElementById('q-block-' + i);
+    if (!el) continue;
+    const text = document.getElementById('q-text-' + i)?.value.trim();
+    if (!text) continue;
+    questions.push({
+      text,
+      options: {
+        A: document.getElementById('q-opt-a-' + i)?.value.trim() || 'Option A',
+        B: document.getElementById('q-opt-b-' + i)?.value.trim() || 'Option B',
+        C: document.getElementById('q-opt-c-' + i)?.value.trim() || 'Option C',
+        D: document.getElementById('q-opt-d-' + i)?.value.trim() || 'Option D',
+      },
+      correct: document.getElementById('q-correct-' + i)?.value || 'A'
+    });
+  }
+  return questions;
+}
+
+// ===== PUBLISH QUIZ =====
+async function publishQuiz() {
+  const title = document.getElementById('quizTitle').value.trim();
+  const type  = document.getElementById('quizType').value;
+  const time  = parseInt(document.getElementById('timePerQ').value) || 30;
+  const pts   = parseInt(document.getElementById('pointsPerQ').value) || 10;
+
+  if (!title) { Utils.toast('Enter a quiz title', 'error'); return; }
+  const qs = buildQuestions();
+  if (qs.length === 0) { Utils.toast('Add at least one question', 'error'); return; }
+
+  const code = Utils.generateCode();
+  const quiz = {
+    code, title, type, timePerQ: time, pointsPerQ: pts,
+    questions: qs,
+    teacherId: teacher.id, teacherName: teacher.name,
+    status: 'waiting',
+    currentQ: -1,
+    createdAt: Date.now()
+  };
+
+  try {
+    await db.ref('quizzes/' + code).set(quiz);
+    Utils.save('activeQuiz', quiz);
+    currentCode = code;
+    Utils.toast('Quiz published! Code: ' + code, 'success');
+    activateControlPanel(quiz);
+    showTab('control');
+  } catch (e) {
+    Utils.toast('Error publishing quiz: ' + e.message, 'error');
+  }
+}
+
+// ===== ACTIVATE CONTROL PANEL =====
+function activateControlPanel(quiz) {
+  document.getElementById('no-active-quiz').style.display = 'none';
+  document.getElementById('active-quiz-panel').style.display = 'block';
+  document.getElementById('display-code').textContent = quiz.code;
+  document.getElementById('quiz-type-badge').textContent = quiz.type === 'mock' ? 'Mock Quiz' : 'Quiz Test';
+  document.getElementById('q-progress-badge').textContent = 'Q 0 / ' + quiz.questions.length;
+
+  const url = window.location.origin + window.location.pathname.replace('host-dashboard.html', '') + 'join-quiz.html?code=' + quiz.code;
+  document.getElementById('share-url').value = url;
+
+  // Listen for students
+  db.ref('quizzes/' + quiz.code + '/students').on('value', snap => {
+    const students = snap.val() || {};
+    const list = Object.values(students);
+    document.getElementById('student-count-badge').textContent = list.length + ' students joined';
+    document.getElementById('total-students-badge').textContent = list.length + ' students';
+    renderStudentList(list);
+  });
+}
+
+function renderStudentList(students) {
+  const el = document.getElementById('student-list');
+  if (!students.length) { el.innerHTML = '<div class="text-muted text-center" style="padding:20px">Waiting for students...</div>'; return; }
+  el.innerHTML = students.map(s => `
+    <div class="student-row">
+      <div class="student-avatar">${s.name?.[0]?.toUpperCase() || '?'}</div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:14px">${s.name}</div>
+        <div style="font-size:12px;color:var(--text-3)">${s.roll}</div>
+      </div>
+      <div class="badge badge-green">✓ Joined</div>
+    </div>`).join('');
+}
+
+// ===== START QUIZ =====
+async function startQuiz() {
+  const active = Utils.load('activeQuiz');
+  if (!active) return;
+  currentQIndex = 0;
+  await db.ref('quizzes/' + active.code + '/status').set('active');
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('btn-next').disabled = false;
+  Utils.toast('Quiz started!', 'success');
+  showQuestion(active, 0);
+}
+
+function showQuestion(quiz, idx) {
+  if (idx >= quiz.questions.length) { endQuiz(); return; }
+  const q = quiz.questions[idx];
+  document.getElementById('q-progress-badge').textContent = 'Q ' + (idx + 1) + ' / ' + quiz.questions.length;
+  document.getElementById('current-q-preview').innerHTML = `
+    <div style="font-weight:700;margin-bottom:12px;font-size:15px">${q.text}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${Object.entries(q.options).map(([k,v]) => `
+        <div style="padding:10px 14px;background:white;border-radius:8px;border:1px solid var(--gray-3);font-size:14px">
+          <strong>${k}.</strong> ${v}${k === q.correct ? ' ✅' : ''}
+        </div>`).join('')}
+    </div>`;
+
+  // Push question to Firebase
+  db.ref('quizzes/' + quiz.code).update({
+    currentQ: idx,
+    currentQData: { ...q, index: idx },
+    qStartTime: Date.now()
+  });
+}
+
+async function nextQuestion() {
+  const active = Utils.load('activeQuiz');
+  if (!active) return;
+  currentQIndex++;
+  if (currentQIndex >= active.questions.length) { endQuiz(); return; }
+  showQuestion(active, currentQIndex);
+  Utils.toast('Next question: ' + (currentQIndex + 1), 'info');
+}
+
+async function endQuiz() {
+  const active = Utils.load('activeQuiz');
+  if (!active) return;
+  await db.ref('quizzes/' + active.code + '/status').set('ended');
+  Utils.toast('Quiz ended! Redirecting to summary...', 'success');
+  setTimeout(() => window.open('summary.html?code=' + active.code, '_blank'), 1000);
+}
+
+// ===== MY QUIZZES =====
+function loadMyQuizzes() {
+  if (!teacher) return;
+  db.ref('quizzes').orderByChild('teacherId').equalTo(teacher.id).once('value', snap => {
+    const quizzes = snap.val() || {};
+    const list = Object.values(quizzes).sort((a, b) => b.createdAt - a.createdAt);
+    const el = document.getElementById('my-quizzes-list');
+    if (!list.length) { el.innerHTML = '<div class="text-center text-muted" style="padding:48px">No quizzes yet. Create one!</div>'; return; }
+    el.innerHTML = list.map(q => `
+      <div class="quiz-card">
+        <div class="quiz-icon">${q.type === 'mock' ? '🎯' : '📝'}</div>
+        <div class="quiz-info">
+          <div class="quiz-title">${q.title}</div>
+          <div class="quiz-meta">
+            <span>Code: <strong>${q.code}</strong></span>
+            <span>${q.questions?.length || 0} Questions</span>
+            <span class="badge ${q.type === 'mock' ? 'badge-blue' : 'badge-yellow'}">${q.type === 'mock' ? 'Mock' : 'Test'}</span>
+            <span class="badge ${q.status === 'ended' ? 'badge-gray' : q.status === 'active' ? 'badge-green' : 'badge-yellow'}">${q.status}</span>
+          </div>
+        </div>
+        <div class="quiz-actions">
+          <button class="btn btn-sm btn-primary" onclick="window.open('summary.html?code=${q.code}','_blank')">Results</button>
+          <button class="btn btn-sm btn-secondary" onclick="window.open('leaderboard.html?code=${q.code}','_blank')">Leaderboard</button>
+        </div>
+      </div>`).join('');
+  });
+}
+
+// ===== COPY LINK =====
+function copyLink() {
+  const url = document.getElementById('share-url').value;
+  navigator.clipboard.writeText(url).then(() => Utils.toast('Link copied!', 'success'));
+}
+
+function logout() {
+  sessionStorage.clear();
+  window.location.href = 'host-login.html';
+}
+</script>
+</body>
+</html>

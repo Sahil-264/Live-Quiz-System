@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — CloudQuiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--navy); color: white; }
+    .about-wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
+    .section-title { font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 40px; }
+    .tech-card { background: var(--navy-2); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-lg); padding: 20px; text-align: center; }
+    .tech-icon { font-size: 32px; margin-bottom: 10px; }
+    .tech-name { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .tech-desc { font-size: 13px; color: rgba(255,255,255,0.45); }
+    .feature-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+    .feature-list li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; }
+    .feature-list li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+  </style>
+</head>
+<body>
+<nav class="navbar" style="background:rgba(10,15,30,0.95);border-color:rgba(255,255,255,0.08)">
+  <a href="index.html" class="nav-brand" style="color:white">
+    <div style="width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center">⚡</div>
+    CloudQuiz
+  </a>
+  <div class="nav-links">
+    <a href="host-login.html" style="color:rgba(255,255,255,0.6)">Teacher</a>
+    <a href="join-quiz.html" style="color:rgba(255,255,255,0.6)">Student</a>
+  </div>
+</nav>
+<div class="about-wrap">
+  <div style="text-align:center;margin-bottom:48px">
+    <div style="font-size:64px;margin-bottom:16px">☁️</div>
+    <h1 style="font-family:'Outfit',sans-serif;font-size:36px;font-weight:900;margin-bottom:12px">CloudQuiz</h1>
+    <p style="color:rgba(255,255,255,0.5);font-size:16px;max-width:500px;margin:0 auto">Cloud-Based Real-Time Live Quiz System — KIIT Mini Project</p>
+  </div>
+
+  <h2 class="section-title">Technology Stack</h2>
+  <div class="tech-grid">
+    <div class="tech-card"><div class="tech-icon">🔥</div><div class="tech-name">Firebase</div><div class="tech-desc">Realtime Database for cloud storage</div></div>
+    <div class="tech-card"><div class="tech-icon">🌐</div><div class="tech-name">HTML/CSS/JS</div><div class="tech-desc">Pure frontend, no frameworks needed</div></div>
+    <div class="tech-card"><div class="tech-icon">🚀</div><div class="tech-name">GitHub Pages</div><div class="tech-desc">Free static hosting & deployment</div></div>
+    <div class="tech-card"><div class="tech-icon">📡</div><div class="tech-name">Real-Time Sync</div><div class="tech-desc">Firebase .on() listener for live updates</div></div>
+  </div>
+
+  <h2 class="section-title">Project Features</h2>
+  <ul class="feature-list">
+    <li>Teacher creates quiz with questions, options and correct answers</li>
+    <li>Two modes: Mock Quiz (with leaderboard) and Quiz Test (exam mode)</li>
+    <li>6-digit shareable code + URL for students to join</li>
+    <li>Students join with Name + Roll Number — no account required</li>
+    <li>Questions appear one by one with a countdown timer</li>
+    <li>Answers saved to Firebase Realtime Database (cloud)</li>
+    <li>Live results page shows real-time answer distribution per question</li>
+    <li>Leaderboard updates live as students answer</li>
+    <li>Post-quiz summary: total participants, winner, per-question analysis</li>
+    <li>Export results as CSV file</li>
+    <li>Works across multiple browser tabs simultaneously</li>
+  </ul>
+
+  <h2 class="section-title">How it Demonstrates Cloud Computing</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:40px">
+    <div style="background:var(--navy-2);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-lg);padding:20px">
+      <div style="font-weight:700;margin-bottom:8px;color:#93c5fd">☁️ Cloud Database</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.5)">Firebase Realtime DB stores all quiz data, student answers and scores — accessible globally from any device.</div>
+    </div>
+    <div style="background:var(--navy-2);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-lg);padding:20px">
+      <div style="font-weight:700;margin-bottom:8px;color:#93c5fd">⚡ Real-Time Updates</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.5)">Firebase .on() listeners push updates to all connected clients instantly — no polling or refreshing needed.</div>
+    </div>
+    <div style="background:var(--navy-2);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-lg);padding:20px">
+      <div style="font-weight:700;margin-bottom:8px;color:#93c5fd">👥 Multi-User System</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.5)">Multiple students and teachers can use the system simultaneously. All data is consistent across all connected devices.</div>
+    </div>
+    <div style="background:var(--navy-2);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-lg);padding:20px">
+      <div style="font-weight:700;margin-bottom:8px;color:#93c5fd">🌐 Web-Based App</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.5)">Deployed on GitHub Pages — accessible from any browser, any device. No installation needed. Fully cloud-deployed.</div>
+    </div>
+  </div>
+
+  <div style="text-align:center">
+    <a href="index.html" class="btn btn-primary btn-lg">← Back to Home</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Help & Setup — CloudQuiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--gray-1); }
+    .help-wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
+    .step-card { background: white; border: 1px solid var(--gray-3); border-radius: var(--radius-lg); padding: 28px; margin-bottom: 16px; display: flex; gap: 20px; }
+    .step-num { width: 44px; height: 44px; border-radius: 12px; background: var(--blue); color: white; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .step-content h3 { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+    .step-content p  { font-size: 14px; color: var(--text-3); line-height: 1.7; }
+    .step-content .code-block { margin-top: 12px; font-size: 13px; }
+    .section-h { font-family: 'Outfit', sans-serif; font-size: 22px; font-weight: 800; margin: 40px 0 20px; padding-bottom: 12px; border-bottom: 2px solid var(--gray-3); }
+    .faq-item { background: white; border: 1px solid var(--gray-3); border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 10px; cursor: pointer; }
+    .faq-q { font-weight: 700; display: flex; justify-content: space-between; }
+    .faq-a { display: none; font-size: 14px; color: var(--text-3); margin-top: 10px; line-height: 1.7; }
+    .faq-item.open .faq-a { display: block; }
+    .faq-item.open .faq-q::after { content: '▲'; }
+    .faq-q::after { content: '▼'; color: var(--text-3); }
+    .file-tree { background: var(--navy-2); color: #e2e8f0; border-radius: var(--radius-lg); padding: 20px 24px; font-family: 'Courier New', monospace; font-size: 14px; line-height: 2; }
+    .file-tree .dir  { color: #93c5fd; font-weight: 700; }
+    .file-tree .file { color: #a3e635; }
+    .file-tree .note { color: rgba(255,255,255,0.35); font-size: 12px; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a href="index.html" class="nav-brand">
+    <div style="width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white">⚡</div>
+    CloudQuiz
+  </a>
+  <div class="nav-links">
+    <a href="about.html" class="btn btn-sm btn-secondary">About</a>
+    <a href="host-login.html" class="btn btn-sm btn-primary">Get Started</a>
+  </div>
+</nav>
+
+<div class="help-wrap">
+  <h1 style="font-family:'Outfit',sans-serif;font-size:36px;font-weight:900;margin-bottom:8px">Setup Guide</h1>
+  <p class="text-muted mb-32">Complete step-by-step instructions to deploy CloudQuiz</p>
+
+  <!-- File Structure -->
+  <h2 class="section-h">📁 Project File Structure</h2>
+  <div class="file-tree">
+<span class="dir">live-quiz-system/</span>
+├── <span class="file">index.html</span>           <span class="note">← Home page</span>
+├── <span class="file">host-login.html</span>      <span class="note">← Teacher login</span>
+├── <span class="file">host-dashboard.html</span>  <span class="note">← Teacher control panel</span>
+├── <span class="file">join-quiz.html</span>       <span class="note">← Students join</span>
+├── <span class="file">quiz.html</span>            <span class="note">← Question answering page</span>
+├── <span class="file">results.html</span>         <span class="note">← Live results per question</span>
+├── <span class="file">leaderboard.html</span>     <span class="note">← Live rankings</span>
+├── <span class="file">summary.html</span>         <span class="note">← Final quiz summary</span>
+├── <span class="file">about.html</span>           <span class="note">← Project info</span>
+├── <span class="file">help.html</span>            <span class="note">← This page</span>
+├── <span class="file">style.css</span>            <span class="note">← All shared styles</span>
+└── <span class="file">firebase-config.js</span>   <span class="note">← Firebase setup & utilities</span>
+  </div>
+
+  <!-- Firebase Setup -->
+  <h2 class="section-h">🔥 Step 1 — Firebase Setup</h2>
+
+  <div class="step-card">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <h3>Create Firebase Project</h3>
+      <p>Go to <strong>console.firebase.google.com</strong> → Click "Add project" → Enter project name (e.g. "live-quiz-system") → Click "Continue" → Disable Google Analytics (optional) → Click "Create project".</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <h3>Enable Realtime Database</h3>
+      <p>In Firebase Console: Click "Build" in left sidebar → "Realtime Database" → "Create database" → Choose location (us-central1 or asia-south1 for India) → Start in <strong>test mode</strong> (for development).</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">3</div>
+    <div class="step-content">
+      <h3>Set Database Rules (Test Mode)</h3>
+      <p>In Realtime Database → Rules tab → Replace with:</p>
+      <div class="code-block">{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}</div>
+      <p style="margin-top:8px;color:var(--red);font-size:13px">⚠️ For production, add proper authentication rules.</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">4</div>
+    <div class="step-content">
+      <h3>Get Firebase Config</h3>
+      <p>In Firebase Console: Project Settings (gear icon) → "Your apps" → Click "&lt;/&gt;" (Web app) → Register app name → Copy the <code>firebaseConfig</code> object.</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">5</div>
+    <div class="step-content">
+      <h3>Update firebase-config.js</h3>
+      <p>Open <code>firebase-config.js</code> and replace the placeholder values with your actual Firebase config:</p>
+      <div class="code-block">const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "your-project.firebaseapp.com",
+  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+  projectId: "your-project-id",
+  storageBucket: "your-project.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123:web:abc..."
+};</div>
+    </div>
+  </div>
+
+  <!-- GitHub Pages Deployment -->
+  <h2 class="section-h">🚀 Step 2 — Deploy to GitHub Pages (Free)</h2>
+
+  <div class="step-card">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <h3>Create GitHub Repository</h3>
+      <p>Go to <strong>github.com</strong> → New repository → Name it <code>live-quiz-system</code> → Public → Create repository.</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <h3>Upload Your Files</h3>
+      <p>In your new repository → Click "uploading an existing file" → Drag and drop ALL project files (index.html, style.css, etc.) → Commit changes.</p>
+      <p style="margin-top:8px;color:var(--text-3)">Or use Git CLI:</p>
+      <div class="code-block">git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/live-quiz-system.git
+git push -u origin main</div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">3</div>
+    <div class="step-content">
+      <h3>Enable GitHub Pages</h3>
+      <p>In your GitHub repository → Settings → Pages (in left sidebar) → Source: "Deploy from a branch" → Branch: <strong>main</strong> → Folder: <strong>/ (root)</strong> → Save.</p>
+      <p style="margin-top:8px">Your site will be live at: <strong>https://YOUR_USERNAME.github.io/live-quiz-system/</strong></p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">4</div>
+    <div class="step-content">
+      <h3>Add Authorized Domain in Firebase</h3>
+      <p>Firebase Console → Authentication → Settings → Authorized domains → Add your GitHub Pages URL (e.g. <code>yourusername.github.io</code>).</p>
+    </div>
+  </div>
+
+  <!-- Testing with multiple tabs -->
+  <h2 class="section-h">🖥️ Step 3 — Test with Multiple Tabs</h2>
+
+  <div class="step-card">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <h3>Tab 1 — Teacher Dashboard</h3>
+      <p>Open <code>host-login.html</code> → Enter name + teacher ID → Create quiz with questions → Click "Publish Quiz" → Note the 6-digit code.</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <h3>Tab 2 & 3 — Student Tabs</h3>
+      <p>Open <code>join-quiz.html</code> in 2 new tabs → Enter the quiz code → Enter different names and roll numbers → Click "Join Quiz" → Both students appear in teacher's dashboard.</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">3</div>
+    <div class="step-content">
+      <h3>Tab 4 — Live Results (Optional)</h3>
+      <p>Open <code>results.html?code=XXXXXX</code> → You'll see real-time answer distribution as students answer questions.</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">4</div>
+    <div class="step-content">
+      <h3>Run the Quiz</h3>
+      <p>In the teacher tab → Control Panel → Click "▶ Start Quiz" → Students see the first question with a timer → Teacher clicks "Next Question →" to advance → When all questions are done, click "⏹ End Quiz" → All tabs redirect to results.</p>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <h2 class="section-h">❓ Frequently Asked Questions</h2>
+
+  <div class="faq-item" onclick="this.classList.toggle('open')">
+    <div class="faq-q">Why isn't my Firebase updating in real-time?</div>
+    <div class="faq-a">Check your Firebase config values in firebase-config.js are correct. Make sure the databaseURL includes "https://" and ends with ".firebaseio.com". Also verify your database rules allow read/write in test mode.</div>
+  </div>
+  <div class="faq-item" onclick="this.classList.toggle('open')">
+    <div class="faq-q">Can students join after the quiz starts?</div>
+    <div class="faq-a">Yes, students can join at any time while the quiz status is "active". They will see the current question and can answer from that point. Previous questions will show as unanswered.</div>
+  </div>
+  <div class="faq-item" onclick="this.classList.toggle('open')">
+    <div class="faq-q">How do I access past quiz results?</div>
+    <div class="faq-a">Go to Teacher Dashboard → "My Quizzes" tab → Click "Results" next to any past quiz. Results are permanently stored in Firebase. You can also open summary.html?code=XXXXXX directly.</div>
+  </div>
+  <div class="faq-item" onclick="this.classList.toggle('open')">
+    <div class="faq-q">What's the difference between Mock Quiz and Quiz Test?</div>
+    <div class="faq-a">Mock Quiz shows the leaderboard to students live during the quiz — good for practice and competitions. Quiz Test hides the leaderboard — better for exams where you don't want students to see rankings.</div>
+  </div>
+  <div class="faq-item" onclick="this.classList.toggle('open')">
+    <div class="faq-q">How to present this in class without deploying?</div>
+    <div class="faq-a">Use VS Code Live Server extension, or simply open index.html in Chrome. All tabs on the same computer will work perfectly using Firebase as the backend. No localhost server needed for the frontend.</div>
+  </div>
+  <div class="faq-item" onclick="this.classList.toggle('open')">
+    <div class="faq-q">How to add this to ChatGPT for help?</div>
+    <div class="faq-a">Paste the contents of firebase-config.js and the specific HTML file you need help with into ChatGPT. Say: "This is my CloudQuiz system. The file structure is: [paste structure]. Here is the file: [paste code]. Help me [your question]."</div>
+  </div>
+
+  <div style="text-align:center;margin-top:48px">
+    <a href="host-login.html" class="btn btn-primary btn-lg">Start Building →</a>
+  </div>
+</div>
+</body>
+</html>

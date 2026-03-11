@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Login — CloudQuiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--navy); color: white; min-height: 100vh; display: flex; flex-direction: column; }
+    .login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+    .login-box {
+      width: 100%; max-width: 440px;
+      background: var(--navy-2); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-lg); padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .login-logo { text-align: center; margin-bottom: 32px; }
+    .login-logo .icon { width: 64px; height: 64px; border-radius: 18px; background: var(--blue); display: inline-flex; align-items: center; justify-content: center; font-size: 30px; margin-bottom: 16px; }
+    .login-logo h1 { font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 800; }
+    .login-logo p  { color: rgba(255,255,255,0.5); font-size: 14px; margin-top: 4px; }
+    .form-label { color: rgba(255,255,255,0.6); }
+    .form-input { background: var(--navy-3); border-color: rgba(255,255,255,0.1); color: white; }
+    .form-input:focus { border-color: var(--blue); }
+    .form-input::placeholder { color: rgba(255,255,255,0.3); }
+    .divider-or { display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.3); font-size: 13px; margin: 20px 0; }
+    .divider-or::before, .divider-or::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+    .info-box { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); border-radius: 10px; padding: 14px 16px; font-size: 13px; color: rgba(255,255,255,0.65); line-height: 1.6; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar" style="background:rgba(10,15,30,0.9);border-color:rgba(255,255,255,0.08)">
+  <a href="index.html" class="nav-brand" style="color:white">
+    <div style="width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center">⚡</div>
+    CloudQuiz
+  </a>
+  <div class="nav-links">
+    <a href="join-quiz.html" style="color:rgba(255,255,255,0.6)">Student Join</a>
+    <a href="help.html" style="color:rgba(255,255,255,0.6)">Help</a>
+  </div>
+</nav>
+
+<div class="login-wrap">
+  <div class="login-box anim-scale">
+    <div class="login-logo">
+      <div class="icon">🎓</div>
+      <h1>Teacher Login</h1>
+      <p>Enter your details to access your dashboard</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="form-group">
+        <label class="form-label">Your Name</label>
+        <input type="text" class="form-input" id="teacherName" placeholder="e.g. Prof. Sharma" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Teacher ID / Roll Number</label>
+        <input type="text" class="form-input" id="teacherId" placeholder="e.g. KIIT-T-001" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Subject (optional)</label>
+        <input type="text" class="form-input" id="teacherSubject" placeholder="e.g. Cloud Computing" autocomplete="off">
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="doLogin()" style="margin-top:8px">
+        Continue to Dashboard →
+      </button>
+    </div>
+
+    <div class="divider-or">or</div>
+
+    <a href="join-quiz.html" class="btn btn-secondary btn-full" style="background:rgba(255,255,255,0.06);color:white;border:1px solid rgba(255,255,255,0.1)">
+      🙋 I'm a Student — Join a Quiz
+    </a>
+
+    <div class="info-box">
+      💡 <strong>No account needed.</strong> Just enter your name and ID. All your quizzes are stored in Firebase under your Teacher ID.
+    </div>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+  function doLogin() {
+    const name    = document.getElementById('teacherName').value.trim();
+    const id      = document.getElementById('teacherId').value.trim();
+    const subject = document.getElementById('teacherSubject').value.trim();
+
+    if (!name || !id) {
+      Utils.toast('Please enter your name and Teacher ID', 'error');
+      return;
+    }
+
+    Utils.save('teacher', { name, id, subject });
+    Utils.toast('Welcome, ' + name + '!', 'success');
+    setTimeout(() => window.location.href = 'host-dashboard.html', 800);
+  }
+
+  // Enter key
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  // Auto-fill if logged in
+  const saved = Utils.load('teacher');
+  if (saved) {
+    document.getElementById('teacherName').value = saved.name || '';
+    document.getElementById('teacherId').value = saved.id || '';
+    document.getElementById('teacherSubject').value = saved.subject || '';
+  }
+</script>
+</body>
+</html>

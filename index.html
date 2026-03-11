@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudQuiz — Real-Time Live Quiz System</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--navy); color: white; }
+
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      background: var(--navy);
+      position: relative; overflow: hidden;
+    }
+
+    /* Subtle grid background */
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.06) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    /* Glow blobs */
+    .glow-1 { position: absolute; top: -100px; left: -100px; width: 500px; height: 500px; background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 70%); pointer-events: none; }
+    .glow-2 { position: absolute; bottom: -100px; right: -100px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(6,182,212,0.12) 0%, transparent 70%); pointer-events: none; }
+
+    .hero-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 40px; position: relative; z-index: 2;
+    }
+
+    .brand { font-family: 'Outfit', sans-serif; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 36px; height: 36px; background: var(--blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+    .hero-nav-links a {
+      color: rgba(255,255,255,0.65); font-size: 14px; font-weight: 500; margin-left: 24px;
+      transition: color 0.18s;
+    }
+    .hero-nav-links a:hover { color: white; }
+
+    .hero-body {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; padding: 40px 20px;
+      position: relative; z-index: 2;
+    }
+
+    .hero-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3);
+      color: #93c5fd; padding: 8px 16px; border-radius: 99px;
+      font-size: 13px; font-weight: 600; margin-bottom: 28px;
+    }
+
+    .hero-h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(36px, 7vw, 72px);
+      font-weight: 900; line-height: 1.05; margin-bottom: 20px;
+      letter-spacing: -1px;
+    }
+    .hero-h1 span { color: var(--blue); }
+
+    .hero-sub {
+      font-size: 18px; color: rgba(255,255,255,0.55);
+      max-width: 520px; margin: 0 auto 40px; line-height: 1.7;
+    }
+
+    .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+    .features-section { padding: 80px 20px; background: var(--navy-2); position: relative; z-index: 2; }
+    .features-grid { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-top: 48px; }
+    .feat-card { background: var(--navy-3); border: 1px solid rgba(255,255,255,0.07); border-radius: var(--radius-lg); padding: 28px 24px; transition: transform 0.2s; }
+    .feat-card:hover { transform: translateY(-3px); }
+    .feat-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(59,130,246,0.15); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 16px; }
+    .feat-title { font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .feat-desc { font-size: 14px; color: rgba(255,255,255,0.5); line-height: 1.6; }
+
+    .how-section { padding: 80px 20px; max-width: 860px; margin: 0 auto; }
+    .how-title { font-family: 'Outfit', sans-serif; font-size: 32px; font-weight: 800; text-align: center; margin-bottom: 48px; }
+    .how-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+    .how-step { text-align: center; }
+    .how-num { width: 52px; height: 52px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 20px; margin: 0 auto 14px; }
+    .how-step h3 { font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+    .how-step p  { font-size: 14px; color: rgba(255,255,255,0.5); }
+
+    .cta-section { text-align: center; padding: 80px 20px; background: var(--navy-3); }
+    .cta-section h2 { font-family: 'Outfit', sans-serif; font-size: 36px; font-weight: 800; margin-bottom: 12px; }
+    .cta-section p { color: rgba(255,255,255,0.55); margin-bottom: 32px; }
+
+    footer { text-align: center; padding: 24px; color: rgba(255,255,255,0.3); font-size: 13px; background: var(--navy); border-top: 1px solid rgba(255,255,255,0.06); }
+  </style>
+</head>
+<body>
+<div class="hero">
+  <div class="glow-1"></div>
+  <div class="glow-2"></div>
+
+  <!-- Nav -->
+  <nav class="hero-nav">
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      CloudQuiz
+    </div>
+    <div class="hero-nav-links">
+      <a href="about.html">About</a>
+      <a href="help.html">Help</a>
+    </div>
+  </nav>
+
+  <!-- Hero Body -->
+  <div class="hero-body anim-up">
+    <div class="hero-chip">
+      <span class="live-dot"></span>
+      Cloud-Based Real-Time System
+    </div>
+    <h1 class="hero-h1">Quiz your class<br><span>live in the cloud</span></h1>
+    <p class="hero-sub">
+      Create quizzes, share a link — students join and answer in real-time.
+      All responses saved to Firebase. Results instant.
+    </p>
+    <div class="hero-btns">
+      <a href="host-login.html" class="btn btn-primary btn-lg">
+        🎓 I'm a Teacher
+      </a>
+      <a href="join-quiz.html" class="btn btn-outline btn-lg">
+        🙋 I'm a Student
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Features -->
+<section class="features-section">
+  <div style="max-width:960px;margin:0 auto;text-align:center">
+    <div class="hero-chip" style="margin:0 auto 16px">Built with Firebase</div>
+    <h2 style="font-family:'Outfit',sans-serif;font-size:32px;font-weight:800;color:white">Everything you need for a live class quiz</h2>
+  </div>
+  <div class="features-grid">
+    <div class="feat-card anim-up" style="animation-delay:0.05s">
+      <div class="feat-icon">☁️</div>
+      <div class="feat-title">Cloud Storage</div>
+      <div class="feat-desc">All answers, scores and results saved to Firebase Realtime Database — accessible from anywhere.</div>
+    </div>
+    <div class="feat-card anim-up" style="animation-delay:0.1s">
+      <div class="feat-icon">⚡</div>
+      <div class="feat-title">Real-Time Updates</div>
+      <div class="feat-desc">See student answers update live. Leaderboard refreshes instantly as students submit.</div>
+    </div>
+    <div class="feat-card anim-up" style="animation-delay:0.15s">
+      <div class="feat-icon">🔗</div>
+      <div class="feat-title">Share by Link</div>
+      <div class="feat-desc">Generate a quiz code or URL. Students join from any device, no app install needed.</div>
+    </div>
+    <div class="feat-card anim-up" style="animation-delay:0.2s">
+      <div class="feat-icon">⏱️</div>
+      <div class="feat-title">Auto Timer</div>
+      <div class="feat-desc">Each question has a countdown. When time's up, the next question loads automatically.</div>
+    </div>
+    <div class="feat-card anim-up" style="animation-delay:0.25s">
+      <div class="feat-icon">🏆</div>
+      <div class="feat-title">Live Leaderboard</div>
+      <div class="feat-desc">Students see rankings update live during mock quiz mode.</div>
+    </div>
+    <div class="feat-card anim-up" style="animation-delay:0.3s">
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">Detailed Summary</div>
+      <div class="feat-desc">Post-quiz summary with accuracy %, time taken, winner, and correct answers for all questions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="how-section">
+  <h2 class="how-title">How it works</h2>
+  <div class="how-steps">
+    <div class="how-step anim-up" style="animation-delay:0.05s">
+      <div class="how-num">1</div>
+      <h3>Teacher Creates Quiz</h3>
+      <p>Add questions with options, set time per question, choose Mock or Test mode.</p>
+    </div>
+    <div class="how-step anim-up" style="animation-delay:0.1s">
+      <div class="how-num">2</div>
+      <h3>Share the Code</h3>
+      <p>A unique 6-digit code is generated. Share it or the link with your students.</p>
+    </div>
+    <div class="how-step anim-up" style="animation-delay:0.15s">
+      <div class="how-num">3</div>
+      <h3>Students Join</h3>
+      <p>Students enter their name and roll number to join. No account required.</p>
+    </div>
+    <div class="how-step anim-up" style="animation-delay:0.2s">
+      <div class="how-num">4</div>
+      <h3>Live Quiz Runs</h3>
+      <p>Questions appear one by one with countdown. Teacher controls the pace.</p>
+    </div>
+    <div class="how-step anim-up" style="animation-delay:0.25s">
+      <div class="how-num">5</div>
+      <h3>Results & Winner</h3>
+      <p>Leaderboard, accuracy, time taken, and full summary saved to cloud.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>Ready to start?</h2>
+  <p>Create your first quiz in under 2 minutes.</p>
+  <a href="host-login.html" class="btn btn-primary btn-lg">Get Started — It's Free</a>
+</section>
+
+<footer>
+  CloudQuiz — Cloud-Based Real-Time Live Quiz System &nbsp;|&nbsp; Built with Firebase &nbsp;|&nbsp; KIIT Mini Project
+</footer>
+</body>
+</html>

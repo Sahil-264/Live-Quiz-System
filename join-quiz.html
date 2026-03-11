@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join Quiz — CloudQuiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--navy); color: white; min-height: 100vh; display: flex; flex-direction: column; }
+    .join-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+    .join-box {
+      width: 100%; max-width: 440px;
+      background: var(--navy-2); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-lg); overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .join-hero {
+      background: linear-gradient(135deg, #1e3a5f, #1e4d7b);
+      padding: 32px; text-align: center;
+    }
+    .join-body { padding: 32px; }
+    .form-label { color: rgba(255,255,255,0.6); }
+    .form-input { background: var(--navy-3); border-color: rgba(255,255,255,0.1); color: white; }
+    .form-input:focus { border-color: var(--blue); }
+    .form-input::placeholder { color: rgba(255,255,255,0.3); }
+    .waiting-room { display: none; text-align: center; padding: 40px 20px; }
+    .waiting-spinner { width: 64px; height: 64px; border: 4px solid rgba(59,130,246,0.2); border-top-color: var(--blue); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .join-form-inner { display: flex; flex-direction: column; gap: 16px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar" style="background:rgba(10,15,30,0.9);border-color:rgba(255,255,255,0.08)">
+  <a href="index.html" class="nav-brand" style="color:white">
+    <div style="width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center">⚡</div>
+    CloudQuiz
+  </a>
+  <a href="host-login.html" class="nav-links" style="color:rgba(255,255,255,0.6);font-size:14px">I'm a Teacher</a>
+</nav>
+
+<div class="join-wrap">
+  <div class="join-box anim-scale">
+
+    <div class="join-hero">
+      <div style="font-size:48px;margin-bottom:12px">🙋</div>
+      <h1 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;margin-bottom:6px">Join a Quiz</h1>
+      <p style="color:rgba(255,255,255,0.55);font-size:14px">Enter the code your teacher shared</p>
+    </div>
+
+    <!-- Join Form -->
+    <div class="join-body" id="join-form">
+      <div class="join-form-inner">
+        <div class="form-group">
+          <label class="form-label">Quiz Code</label>
+          <input type="text" class="form-input" id="quizCode" placeholder="e.g. ABC123"
+            style="text-transform:uppercase;letter-spacing:4px;font-size:20px;font-family:'Outfit',sans-serif;font-weight:700;text-align:center"
+            maxlength="6" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Your Name</label>
+          <input type="text" class="form-input" id="studentName" placeholder="e.g. Rahul Kumar" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Roll Number</label>
+          <input type="text" class="form-input" id="studentRoll" placeholder="e.g. 22053001" autocomplete="off">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="joinQuiz()" style="margin-top:8px;font-size:16px;padding:14px">
+          Join Quiz →
+        </button>
+      </div>
+
+      <div style="margin-top:20px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:10px;padding:14px;font-size:13px;color:rgba(255,255,255,0.55)">
+        💡 Your answers and score will be saved to the cloud automatically.
+      </div>
+    </div>
+
+    <!-- Waiting Room -->
+    <div class="waiting-room" id="waiting-room">
+      <div class="waiting-spinner"></div>
+      <h2 style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px">You're In! 🎉</h2>
+      <p style="color:rgba(255,255,255,0.55);margin-bottom:20px">Waiting for the teacher to start the quiz...</p>
+      <div id="waiting-quiz-info" style="background:rgba(255,255,255,0.06);border-radius:12px;padding:16px;margin-bottom:20px"></div>
+      <span class="live-dot">Waiting for quiz to start</span>
+    </div>
+
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+let studentId = '';
+let quizData = null;
+
+window.addEventListener('load', () => {
+  // Auto-fill code from URL
+  const code = Utils.getQuizCode();
+  if (code) document.getElementById('quizCode').value = code.toUpperCase();
+
+  // Auto-fill saved student
+  const saved = Utils.load('student');
+  if (saved) {
+    document.getElementById('studentName').value = saved.name || '';
+    document.getElementById('studentRoll').value = saved.roll || '';
+  }
+});
+
+// Auto uppercase quiz code
+document.addEventListener('DOMContentLoaded', () => {
+  const ci = document.getElementById('quizCode');
+  if (ci) ci.addEventListener('input', () => ci.value = ci.value.toUpperCase());
+});
+
+async function joinQuiz() {
+  const code = document.getElementById('quizCode').value.trim().toUpperCase();
+  const name = document.getElementById('studentName').value.trim();
+  const roll = document.getElementById('studentRoll').value.trim();
+
+  if (!code || !name || !roll) { Utils.toast('Fill in all fields', 'error'); return; }
+  if (code.length < 4) { Utils.toast('Enter a valid quiz code', 'error'); return; }
+
+  try {
+    // Check quiz exists
+    const snap = await db.ref('quizzes/' + code).once('value');
+    const quiz = snap.val();
+    if (!quiz) { Utils.toast('Quiz not found. Check the code.', 'error'); return; }
+    if (quiz.status === 'ended') { Utils.toast('This quiz has already ended.', 'error'); return; }
+
+    quizData = quiz;
+    studentId = roll + '_' + name.replace(/\s/g, '');
+
+    // Register student
+    await db.ref('quizzes/' + code + '/students/' + studentId).set({
+      name, roll, joinedAt: Date.now(), score: 0, answers: {}
+    });
+
+    Utils.save('student', { name, roll, id: studentId, quizCode: code });
+    Utils.toast('Joined! Welcome, ' + name, 'success');
+
+    // Show waiting room
+    document.getElementById('join-form').style.display = 'none';
+    document.getElementById('waiting-room').style.display = 'block';
+    document.getElementById('waiting-quiz-info').innerHTML = `
+      <div style="font-weight:700;font-size:16px;margin-bottom:8px">${quiz.title}</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.5)">${quiz.questions?.length || 0} Questions • ${quiz.type === 'mock' ? 'Mock Quiz' : 'Quiz Test'} • ${quiz.timePerQ}s per question</div>`;
+
+    // Listen for quiz start
+    db.ref('quizzes/' + code + '/status').on('value', snap => {
+      if (snap.val() === 'active') {
+        Utils.toast('Quiz is starting!', 'success');
+        setTimeout(() => {
+          window.location.href = 'quiz.html?code=' + code;
+        }, 800);
+      }
+    });
+
+  } catch (e) {
+    Utils.toast('Error: ' + e.message, 'error');
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') joinQuiz(); });
+</script>
+</body>
+</html>

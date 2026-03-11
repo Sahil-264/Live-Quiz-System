@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard — CloudQuiz</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--navy); color: white; }
+
+    .lb-page { max-width: 600px; margin: 0 auto; padding: 32px 20px; }
+
+    .lb-header {
+      text-align: center; margin-bottom: 32px;
+      background: linear-gradient(135deg, #1e3a5f, #1e4d7b);
+      border-radius: var(--radius-lg); padding: 32px 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .lb-row {
+      background: var(--navy-2); border: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 8px; transition: all 0.3s;
+    }
+    .lb-row .lb-rank { color: rgba(255,255,255,0.3); }
+    .lb-row .lb-name { color: white; }
+    .lb-row .lb-score { color: #93c5fd; }
+    .lb-row:hover { transform: translateX(4px); border-color: rgba(59,130,246,0.3); }
+
+    .lb-row.rank-1 { background: linear-gradient(135deg, #3a2a00, #5a4200); border-color: #f59e0b40; }
+    .lb-row.rank-2 { background: linear-gradient(135deg, #1a1a2e, #2a2a40); border-color: #9ca3af40; }
+    .lb-row.rank-3 { background: linear-gradient(135deg, #2a1500, #3a2000); border-color: #d97706 40; }
+
+    .lb-row .lb-rank.gold   { color: #f59e0b; }
+    .lb-row .lb-rank.silver { color: #9ca3af; }
+    .lb-row .lb-rank.bronze { color: #d97706; }
+
+    .podium { display: flex; justify-content: center; align-items: flex-end; gap: 8px; margin-bottom: 32px; }
+    .podium-place { text-align: center; }
+    .podium-avatar { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, var(--blue), var(--cyan)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; color: white; margin: 0 auto 8px; }
+    .podium-name   { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); }
+    .podium-score  { font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 800; color: #93c5fd; }
+    .podium-block  { border-radius: 8px 8px 0 0; width: 80px; margin: 0 auto; }
+    .podium-1 .podium-block { height: 80px; background: linear-gradient(180deg, #f59e0b, #d97706); }
+    .podium-2 .podium-block { height: 56px; background: linear-gradient(180deg, #9ca3af, #6b7280); }
+    .podium-3 .podium-block { height: 40px; background: linear-gradient(180deg, #d97706, #b45309); }
+
+    .score-bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .score-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--blue), var(--cyan)); transition: width 0.6s ease; }
+
+    .my-rank-chip {
+      background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3);
+      border-radius: 99px; padding: 8px 16px; font-size: 14px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar" style="background:rgba(10,15,30,0.95);border-color:rgba(255,255,255,0.08)">
+  <a href="index.html" class="nav-brand" style="color:white">
+    <div style="width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center">⚡</div>
+    CloudQuiz
+  </a>
+  <div class="nav-links">
+    <span class="live-dot" id="live-ind">Live</span>
+    <a href="#" id="nav-results"  style="color:rgba(255,255,255,0.6);font-size:14px" class="btn btn-sm">Results</a>
+    <a href="#" id="nav-summary" class="btn btn-sm btn-primary">Summary</a>
+  </div>
+</nav>
+
+<div class="lb-page">
+
+  <!-- Header -->
+  <div class="lb-header anim-up">
+    <div style="font-size:48px;margin-bottom:12px">🏆</div>
+    <h1 style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:800;margin-bottom:6px" id="lb-title">Leaderboard</h1>
+    <p style="color:rgba(255,255,255,0.5);font-size:14px" id="lb-sub">Loading...</p>
+    <div style="margin-top:16px" id="live-update-text">
+      <span class="live-dot">Updates in real-time</span>
+    </div>
+  </div>
+
+  <!-- My rank (for students) -->
+  <div id="my-rank-section" style="text-align:center;display:none;margin-bottom:16px">
+    <div class="my-rank-chip" id="my-rank-chip">🙋 Your rank: --</div>
+  </div>
+
+  <!-- Podium (top 3) -->
+  <div class="podium" id="podium" style="display:none"></div>
+
+  <!-- Full Leaderboard -->
+  <div id="lb-list">
+    <div style="text-align:center;padding:48px;color:rgba(255,255,255,0.4)">Waiting for students to join...</div>
+  </div>
+
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+let quizCode = '';
+let student = null;
+
+window.addEventListener('load', async () => {
+  quizCode = Utils.getQuizCode();
+  student = Utils.load('student');
+
+  if (!quizCode) { document.getElementById('lb-sub').textContent = 'No quiz code. Add ?code=XXXXXX to URL.'; return; }
+
+  document.getElementById('nav-results').href  = 'results.html?code=' + quizCode;
+  document.getElementById('nav-summary').href  = 'summary.html?code=' + quizCode;
+
+  const snap = await db.ref('quizzes/' + quizCode).once('value');
+  const quiz = snap.val();
+  if (!quiz) return;
+
+  document.getElementById('lb-title').textContent = quiz.title + ' — Leaderboard';
+  document.getElementById('lb-sub').textContent = 'Code: ' + quizCode + ' • ' + (quiz.type === 'mock' ? 'Mock Quiz' : 'Quiz Test');
+
+  if (quiz.status === 'ended') {
+    document.getElementById('live-ind').textContent = 'Final';
+    document.getElementById('live-update-text').innerHTML = '<span style="color:rgba(255,255,255,0.4);font-size:13px">Final standings</span>';
+  }
+
+  // Live updates
+  db.ref('quizzes/' + quizCode + '/students').on('value', snap => {
+    const students = Object.values(snap.val() || {});
+    renderLeaderboard(students);
+  });
+});
+
+function renderLeaderboard(students) {
+  if (!students.length) {
+    document.getElementById('lb-list').innerHTML = '<div style="text-align:center;padding:48px;color:rgba(255,255,255,0.4)">No students yet</div>';
+    return;
+  }
+
+  // Sort by score desc, then by time asc
+  const sorted = [...students].sort((a, b) => {
+    if (b.score !== a.score) return (b.score || 0) - (a.score || 0);
+    const aTime = Object.values(a.answers || {}).reduce((s, x) => s + (x.timeTaken || 0), 0);
+    const bTime = Object.values(b.answers || {}).reduce((s, x) => s + (x.timeTaken || 0), 0);
+    return aTime - bTime;
+  });
+
+  const maxScore = sorted[0]?.score || 1;
+
+  // My rank
+  if (student) {
+    const myIdx = sorted.findIndex(s => s.roll === student.roll);
+    if (myIdx >= 0) {
+      document.getElementById('my-rank-section').style.display = 'block';
+      document.getElementById('my-rank-chip').textContent = '🙋 Your rank: #' + (myIdx + 1) + ' — ' + (sorted[myIdx].score || 0) + ' pts';
+    }
+  }
+
+  // Podium (top 3)
+  const podiumEl = document.getElementById('podium');
+  if (sorted.length >= 2) {
+    podiumEl.style.display = 'flex';
+    const top3 = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+    const classes = ['podium-2', 'podium-1', 'podium-3'];
+    const medals = ['🥈', '🥇', '🥉'];
+    podiumEl.innerHTML = top3.map((s, i) => `
+      <div class="podium-place ${classes[i]}">
+        <div style="font-size:28px">${medals[i]}</div>
+        <div class="podium-avatar">${s.name?.[0]?.toUpperCase()}</div>
+        <div class="podium-name">${s.name}</div>
+        <div class="podium-score">${s.score || 0}</div>
+        <div class="podium-block"></div>
+      </div>`).join('');
+  }
+
+  // Full list
+  document.getElementById('lb-list').innerHTML = sorted.map((s, i) => {
+    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
+    const rankSymbol = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+    const rankColor = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+    const pct = Math.round((s.score || 0) / maxScore * 100);
+    const isMe = student && s.roll === student.roll;
+
+    return `
+      <div class="lb-row ${rankClass}" style="${isMe ? 'border-color:rgba(59,130,246,0.5)' : ''}">
+        <div style="display:flex;align-items:center;gap:14px;padding:14px 20px">
+          <div class="lb-rank ${rankColor}" style="font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;width:36px;text-align:center">${rankSymbol}</div>
+          <div class="lb-avatar">${s.name?.[0]?.toUpperCase()}</div>
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="lb-name" style="font-weight:600">${s.name}</span>
+              ${isMe ? '<span style="font-size:11px;background:rgba(59,130,246,0.2);color:#93c5fd;padding:2px 8px;border-radius:99px">You</span>' : ''}
+            </div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.4)">${s.roll}</div>
+            <div style="margin-top:6px;height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden">
+              <div style="height:100%;width:${pct}%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width 0.6s ease"></div>
+            </div>
+          </div>
+          <div class="lb-score" style="font-family:'Outfit',sans-serif;font-size:20px;font-weight:800">${s.score || 0}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
